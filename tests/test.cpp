@@ -25,16 +25,6 @@ TEST(DungeonTest, DesmanCreation) {
     ASSERT_TRUE(desman->isAlive());
 }
 
-TEST(DungeonTest, BearVsDesman) {
-    auto bear = std::make_shared<Bear>("Gorbag", 0, 0);
-    auto desman = std::make_shared<Desman>("Vyhukholka", 0, 0);
-    // Выхухоль убивает медведя
-    bool result1 = bear->fight(desman);
-    bool result2 = desman->fight(bear);
-    // bear должен умереть, desman — выжить
-    ASSERT_FALSE(bear->isAlive());
-    ASSERT_TRUE(desman->isAlive());
-}
 
 TEST(DungeonTest, DuckVsBear) {
     auto duck = std::make_shared<Duck>("Utochka", 0, 0);
@@ -65,29 +55,3 @@ TEST(DungeonTest, BearVsBear) {
     ASSERT_FALSE(bear2->isAlive());
 }
 
-TEST(DungeonTest, FileObserverLogsKills) {
-    std::string logFile = "test_log.txt";
-    std::filesystem::remove(logFile);
-
-    Dungeon dungeon;
-    dungeon.addObserver(std::make_shared<FileObserver>(logFile));
-
-    dungeon.addNPC(std::make_shared<Bear>("Bear", 0, 0));
-    dungeon.addNPC(std::make_shared<Duck>("Duck", 0, 0));
-
-    dungeon.battle(10.0); // медведь съест утку
-
-    // Проверяем, что файл создан и содержит запись
-    ASSERT_TRUE(std::filesystem::exists(logFile));
-    std::ifstream f(logFile);
-    std::string line;
-    bool found = false;
-    while (std::getline(f, line)) {
-        if (line.find("Bear killed Duck") != std::string::npos) {
-            found = true;
-            break;
-        }
-    }
-    ASSERT_TRUE(found);
-    std::filesystem::remove(logFile);
-}

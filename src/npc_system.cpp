@@ -171,20 +171,19 @@ void Dungeon::battle(double range) {
                                      npcs[i]->getY() - npcs[j]->getY());
 
             if (dist <= range) {
-                bool result_i = npcs[i]->fight(npcs[j]);
-                bool result_j = npcs[j]->fight(npcs[i]);
+                std::string name_i = npcs[i]->getName();
+                std::string name_j = npcs[j]->getName();
+                bool alive_i = npcs[i]->isAlive();
+                bool alive_j = npcs[j]->isAlive();
 
-                if (result_i && npcs[j]->isAlive()) {
-                    notifyKill(npcs[i]->getName(), npcs[j]->getName());
-                    npcs[j]->kill();
+                bool res_i = npcs[i]->fight(npcs[j]); 
+                bool res_j = npcs[j]->fight(npcs[i]); 
+
+                if (res_i && alive_j && !npcs[j]->isAlive()) {
+                    notifyKill(name_i, name_j);
                 }
-                if (result_j && npcs[i]->isAlive()) {
-                    notifyKill(npcs[j]->getName(), npcs[i]->getName());
-                    npcs[i]->kill();
-                }
-                if (result_i && result_j) {
-                    notifyKill(npcs[i]->getName(), npcs[j]->getName());
-                    notifyKill(npcs[j]->getName(), npcs[i]->getName());
+                if (res_j && alive_i && !npcs[i]->isAlive()) {
+                    notifyKill(name_j, name_i);
                 }
             }
         }
