@@ -9,7 +9,6 @@
 class Visitor;
 class Observer;
 
-
 class NPC {
 protected:
     std::string name;
@@ -34,25 +33,25 @@ public:
     static std::shared_ptr<NPC> load(std::ifstream& is);
 };
 
-class Orc : public NPC {
+class Bear : public NPC {
 public:
-    Orc(const std::string& n, int x, int y) : NPC(n, x, y) {}
+    Bear(const std::string& n, int x, int y) : NPC(n, x, y) {}
     void accept(Visitor& visitor) override;
     bool fight(std::shared_ptr<NPC> other) override;
     void save(std::ofstream& os) const override;
 };
 
-class Knight : public NPC {
+class Duck : public NPC {
 public:
-    Knight(const std::string& n, int x, int y) : NPC(n, x, y) {}
+    Duck(const std::string& n, int x, int y) : NPC(n, x, y) {}
     void accept(Visitor& visitor) override;
     bool fight(std::shared_ptr<NPC> other) override;
     void save(std::ofstream& os) const override;
 };
 
-class Elf : public NPC {
+class Desman : public NPC {
 public:
-    Elf(const std::string& n, int x, int y) : NPC(n, x, y) {}
+    Desman(const std::string& n, int x, int y) : NPC(n, x, y) {}
     void accept(Visitor& visitor) override;
     bool fight(std::shared_ptr<NPC> other) override;
     void save(std::ofstream& os) const override;
@@ -61,9 +60,9 @@ public:
 class Visitor {
 public:
     virtual ~Visitor() = default;
-    virtual void visit(Orc& orc) = 0;
-    virtual void visit(Knight& knight) = 0;
-    virtual void visit(Elf& elf) = 0;
+    virtual void visit(Bear& bear) = 0;
+    virtual void visit(Duck& duck) = 0;
+    virtual void visit(Desman& desman) = 0;
 };
 
 class BattleVisitor : public Visitor {
@@ -75,9 +74,9 @@ public:
     BattleVisitor(std::shared_ptr<NPC> a, std::vector<std::shared_ptr<NPC>>& list, double r)
         : attacker(a), npcs(list), range(r) {}
 
-    void visit(Orc& target) override;
-    void visit(Knight& target) override;
-    void visit(Elf& target) override;
+    void visit(Bear& target) override;
+    void visit(Duck& target) override;
+    void visit(Desman& target) override;
 
 private:
     double distance(const NPC& a, const NPC& b) const {
@@ -103,7 +102,6 @@ public:
     ~FileObserver();
     void onKill(const std::string& killer, const std::string& victim) override;
 };
-
 
 class Dungeon {
     std::vector<std::shared_ptr<NPC>> npcs;

@@ -1,105 +1,93 @@
 #include "../include/npc_system.hpp"
 #include <gtest/gtest.h>
-#include <fstream>
 #include <filesystem>
+#include <fstream>
 
-class DungeonTest : public ::testing::Test {
-protected:
-    void TearDown() override {
 
-        std::filesystem::remove("test_log.txt");
-        std::filesystem::remove("test_save.txt");
-    }
-};
 
-TEST_F(DungeonTest, OrcCreation) {
-    auto orc = std::make_shared<Orc>("Brutus", 10, 20);
-    EXPECT_EQ(orc->getName(), "Brutus");
-    EXPECT_EQ(orc->getX(), 10);
-    EXPECT_EQ(orc->getY(), 20);
-    EXPECT_TRUE(orc->isAlive());
+TEST(DungeonTest, BearCreation) {
+    auto bear = std::make_shared<Bear>("Brutus", 10, 20);
+    ASSERT_EQ(bear->getName(), "Brutus");
+    ASSERT_EQ(bear->getX(), 10);
+    ASSERT_EQ(bear->getY(), 20);
+    ASSERT_TRUE(bear->isAlive());
 }
 
-TEST_F(DungeonTest, KnightCreation) {
-    auto knight = std::make_shared<Knight>("Lancelot", 100, 200);
-    EXPECT_EQ(knight->getName(), "Lancelot");
-    EXPECT_EQ(knight->getX(), 100);
-    EXPECT_EQ(knight->getY(), 200);
+TEST(DungeonTest, DuckCreation) {
+    auto duck = std::make_shared<Duck>("Lancelot", 100, 200);
+    ASSERT_EQ(duck->getName(), "Lancelot");
+    ASSERT_TRUE(duck->isAlive());
 }
 
-TEST_F(DungeonTest, ElfCreation) {
-    auto elf = std::make_shared<Elf>("Celeborn", 300, 400);
-    EXPECT_EQ(elf->getName(), "Celeborn");
+TEST(DungeonTest, DesmanCreation) {
+    auto desman = std::make_shared<Desman>("Celeborn", 300, 400);
+    ASSERT_EQ(desman->getName(), "Celeborn");
+    ASSERT_TRUE(desman->isAlive());
 }
 
-// Тест: логика боя — Orc vs Elf → Elf wins
-TEST_F(DungeonTest, OrcVsElf) {
-    auto orc = std::make_shared<Orc>("Gorbag", 0, 0);
-    auto elf = std::make_shared<Elf>("Legolas", 0, 0);
-
-    bool fought = orc->fight(elf);
-    EXPECT_TRUE(fought);
-    EXPECT_FALSE(orc->isAlive());
-    EXPECT_TRUE(elf->isAlive());
+TEST(DungeonTest, BearVsDesman) {
+    auto bear = std::make_shared<Bear>("Gorbag", 0, 0);
+    auto desman = std::make_shared<Desman>("Vyhukholka", 0, 0);
+    // Выхухоль убивает медведя
+    bool result1 = bear->fight(desman);
+    bool result2 = desman->fight(bear);
+    // bear должен умереть, desman — выжить
+    ASSERT_FALSE(bear->isAlive());
+    ASSERT_TRUE(desman->isAlive());
 }
 
-// Тест: Knight vs Orc → Knight wins
-TEST_F(DungeonTest, KnightVsOrc) {
-    auto knight = std::make_shared<Knight>("Arthur", 0, 0);
-    auto orc = std::make_shared<Orc>("Ugluk", 0, 0);
-
-    knight->fight(orc);
-    EXPECT_FALSE(orc->isAlive());
-    EXPECT_TRUE(knight->isAlive());
+TEST(DungeonTest, DuckVsBear) {
+    auto duck = std::make_shared<Duck>("Utochka", 0, 0);
+    auto bear = std::make_shared<Bear>("Mishka", 0, 0);
+    // Медведь ест выпь
+    bool r1 = duck->fight(bear); // false — выпь не атакует
+    bool r2 = bear->fight(duck); // true — медведь убивает
+    ASSERT_FALSE(duck->isAlive());
+    ASSERT_TRUE(bear->isAlive());
 }
 
-// Тест: Elf vs Knight → Elf wins
-TEST_F(DungeonTest, ElfVsKnight) {
-    auto elf = std::make_shared<Elf>("Thranduil", 0, 0);
-    auto knight = std::make_shared<Knight>("Bedivere", 0, 0);
-
-    elf->fight(knight);
-    EXPECT_FALSE(knight->isAlive());
-    EXPECT_TRUE(elf->isAlive());
+TEST(DungeonTest, DesmanVsDuck) {
+    auto desman = std::make_shared<Desman>("Vyhukholka", 0, 0);
+    auto duck = std::make_shared<Duck>("Utochka", 0, 0);
+    // Выхухоль не трогает выпь
+    bool r1 = desman->fight(duck); // false
+    bool r2 = duck->fight(desman); // false
+    ASSERT_TRUE(desman->isAlive());
+    ASSERT_TRUE(duck->isAlive());
 }
 
-// Тест: одинаковые типы → оба погибают
-TEST_F(DungeonTest, OrcVsOrc) {
-    auto orc1 = std::make_shared<Orc>("A", 0, 0);
-    auto orc2 = std::make_shared<Orc>("B", 0, 0);
-
-    orc1->fight(orc2);
-    EXPECT_FALSE(orc1->isAlive());
-    EXPECT_FALSE(orc2->isAlive());
+TEST(DungeonTest, BearVsBear) {
+    auto bear1 = std::make_shared<Bear>("A", 0, 0);
+    auto bear2 = std::make_shared<Bear>("B", 0, 0);
+    bear1->fight(bear2);
+    bear2->fight(bear1);
+    ASSERT_FALSE(bear1->isAlive());
+    ASSERT_FALSE(bear2->isAlive());
 }
 
-
-
-
-
-// Тест: Observer логирует убийства
-TEST_F(DungeonTest, FileObserverLogsKills) {
-    std::vector<std::string> logs;
-
-    // Временный наблюдатель, записывающий в память
-    class MemoryObserver : public Observer {
-        std::vector<std::string>& logs;
-    public:
-        explicit MemoryObserver(std::vector<std::string>& l) : logs(l) {}
-        void onKill(const std::string& killer, const std::string& victim) override {
-            logs.push_back(killer + " killed " + victim);
-        }
-    };
+TEST(DungeonTest, FileObserverLogsKills) {
+    std::string logFile = "test_log.txt";
+    std::filesystem::remove(logFile);
 
     Dungeon dungeon;
-    dungeon.addObserver(std::make_shared<MemoryObserver>(logs));
-    dungeon.addNPC(std::make_shared<Elf>("Elf", 0, 0));
-    dungeon.addNPC(std::make_shared<Orc>("Orc", 0, 0));
+    dungeon.addObserver(std::make_shared<FileObserver>(logFile));
 
-    dungeon.battle(10.0);
+    dungeon.addNPC(std::make_shared<Bear>("Bear", 0, 0));
+    dungeon.addNPC(std::make_shared<Duck>("Duck", 0, 0));
 
-    ASSERT_EQ(logs.size(), 1);
-    EXPECT_EQ(logs[0], "Elf killed Orc");
+    dungeon.battle(10.0); // медведь съест утку
+
+    // Проверяем, что файл создан и содержит запись
+    ASSERT_TRUE(std::filesystem::exists(logFile));
+    std::ifstream f(logFile);
+    std::string line;
+    bool found = false;
+    while (std::getline(f, line)) {
+        if (line.find("Bear killed Duck") != std::string::npos) {
+            found = true;
+            break;
+        }
+    }
+    ASSERT_TRUE(found);
+    std::filesystem::remove(logFile);
 }
-
-// Тест: NPC вне радиуса не сражаются
