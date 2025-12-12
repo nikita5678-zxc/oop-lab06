@@ -1,4 +1,3 @@
-// main.cpp
 #include "include/npc_system.hpp"
 #include <iostream>
 #include <memory>

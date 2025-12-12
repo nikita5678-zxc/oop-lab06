@@ -29,9 +29,8 @@ TEST(DungeonTest, DesmanCreation) {
 TEST(DungeonTest, DuckVsBear) {
     auto duck = std::make_shared<Duck>("Utochka", 0, 0);
     auto bear = std::make_shared<Bear>("Mishka", 0, 0);
-    // Медведь ест выпь
-    bool r1 = duck->fight(bear); // false — выпь не атакует
-    bool r2 = bear->fight(duck); // true — медведь убивает
+    bool r1 = duck->fight(bear); 
+    bool r2 = bear->fight(duck); 
     ASSERT_FALSE(duck->isAlive());
     ASSERT_TRUE(bear->isAlive());
 }
@@ -39,9 +38,8 @@ TEST(DungeonTest, DuckVsBear) {
 TEST(DungeonTest, DesmanVsDuck) {
     auto desman = std::make_shared<Desman>("Vyhukholka", 0, 0);
     auto duck = std::make_shared<Duck>("Utochka", 0, 0);
-    // Выхухоль не трогает выпь
-    bool r1 = desman->fight(duck); // false
-    bool r2 = duck->fight(desman); // false
+    bool r1 = desman->fight(duck); 
+    bool r2 = duck->fight(desman); 
     ASSERT_TRUE(desman->isAlive());
     ASSERT_TRUE(duck->isAlive());
 }

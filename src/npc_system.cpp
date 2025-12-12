@@ -16,7 +16,7 @@ std::shared_ptr<NPC> NPC::load(std::ifstream& is) {
 }
 
 void Bear::accept(Visitor& visitor) {
-    visitor.visit(*this);
+    visitor.visit(std::static_pointer_cast<Bear>(shared_from_this()));
 }
 
 bool Bear::fight(std::shared_ptr<NPC> other) {
@@ -42,7 +42,7 @@ void Bear::save(std::ofstream& os) const {
 }
 
 void Duck::accept(Visitor& visitor) {
-    visitor.visit(*this);
+    visitor.visit(std::static_pointer_cast<Duck>(shared_from_this()));
 }
 
 bool Duck::fight(std::shared_ptr<NPC> other) {
@@ -55,7 +55,7 @@ void Duck::save(std::ofstream& os) const {
 }
 
 void Desman::accept(Visitor& visitor) {
-    visitor.visit(*this);
+    visitor.visit(std::static_pointer_cast<Desman>(shared_from_this()));
 }
 
 bool Desman::fight(std::shared_ptr<NPC> other) {
@@ -71,29 +71,35 @@ void Desman::save(std::ofstream& os) const {
     os << "Desman " << name << " " << x << " " << y << "\n";
 }
 
-void BattleVisitor::visit(Bear& target) {
-    if (!attacker || !attacker->isAlive() || !target.isAlive()) return;
-    if (distance(*attacker, target) <= range) {
-        auto sharedTarget = std::shared_ptr<NPC>(&target, [](NPC*){});
-        if (attacker->fight(sharedTarget)) {
+void BattleVisitor::visit(std::shared_ptr<Bear> target) {
+    if (!attacker || !attacker->isAlive() || !target || !target->isAlive()) return;
+    if (distance(*attacker, *target) <= range) {
+        if (attacker->fight(target)) {
+            _killer = attacker->getName();
+            _victim = target->getName();
+            _killOccurred = true;
         }
     }
 }
 
-void BattleVisitor::visit(Duck& target) {
-    if (!attacker || !attacker->isAlive() || !target.isAlive()) return;
-    if (distance(*attacker, target) <= range) {
-        auto sharedTarget = std::shared_ptr<NPC>(&target, [](NPC*){});
-        if (attacker->fight(sharedTarget)) {
+void BattleVisitor::visit(std::shared_ptr<Duck> target) {
+    if (!attacker || !attacker->isAlive() || !target || !target->isAlive()) return;
+    if (distance(*attacker, *target) <= range) {
+        if (attacker->fight(target)) {
+            _killer = attacker->getName();
+            _victim = target->getName();
+            _killOccurred = true;
         }
     }
 }
 
-void BattleVisitor::visit(Desman& target) {
-    if (!attacker || !attacker->isAlive() || !target.isAlive()) return;
-    if (distance(*attacker, target) <= range) {
-        auto sharedTarget = std::shared_ptr<NPC>(&target, [](NPC*){});
-        if (attacker->fight(sharedTarget)) {
+void BattleVisitor::visit(std::shared_ptr<Desman> target) {
+    if (!attacker || !attacker->isAlive() || !target || !target->isAlive()) return;
+    if (distance(*attacker, *target) <= range) {
+        if (attacker->fight(target)) {
+            _killer = attacker->getName();
+            _victim = target->getName();
+            _killOccurred = true;
         }
     }
 }
@@ -126,8 +132,7 @@ bool Dungeon::addNPC(std::shared_ptr<NPC> npc) {
 void Dungeon::print() const {
     for (const auto& npc : npcs) {
         if (npc->isAlive()) {
-            std::cout << "[" << npc->getType() << "] "
-                      << npc->getName() << " @ (" << npc->getX() << ", " << npc->getY() << ")\n";
+            std::cout << "[" << npc->getType() << "] " << npc->getName() << " @ (" << npc->getX() << ", " << npc->getY() << ")\n";
         }
     }
 }
@@ -169,21 +174,17 @@ void Dungeon::battle(double range) {
 
             double dist = std::hypot(npcs[i]->getX() - npcs[j]->getX(),
                                      npcs[i]->getY() - npcs[j]->getY());
-
             if (dist <= range) {
-                std::string name_i = npcs[i]->getName();
-                std::string name_j = npcs[j]->getName();
-                bool alive_i = npcs[i]->isAlive();
-                bool alive_j = npcs[j]->isAlive();
-
-                bool res_i = npcs[i]->fight(npcs[j]); 
-                bool res_j = npcs[j]->fight(npcs[i]); 
-
-                if (res_i && alive_j && !npcs[j]->isAlive()) {
-                    notifyKill(name_i, name_j);
+                BattleVisitor visitor_i(npcs[i], range);
+                npcs[j]->accept(visitor_i);
+                if (visitor_i.wasKill()) {
+                    notifyKill(visitor_i.getKiller(), visitor_i.getVictim());
                 }
-                if (res_j && alive_i && !npcs[i]->isAlive()) {
-                    notifyKill(name_j, name_i);
+
+                BattleVisitor visitor_j(npcs[j], range);
+                npcs[i]->accept(visitor_j);
+                if (visitor_j.wasKill()) {
+                    notifyKill(visitor_j.getKiller(), visitor_j.getVictim());
                 }
             }
         }

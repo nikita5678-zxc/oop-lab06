@@ -9,7 +9,7 @@
 class Visitor;
 class Observer;
 
-class NPC {
+class NPC : public std::enable_shared_from_this<NPC> {
 protected:
     std::string name;
     int x, y;
@@ -22,11 +22,11 @@ public:
     virtual void accept(Visitor& visitor) = 0;
     virtual bool fight(std::shared_ptr<NPC> other) = 0;
 
-    [[nodiscard]] std::string getType() const { return typeid(*this).name(); }
-    [[nodiscard]] const std::string& getName() const { return name; }
-    [[nodiscard]] int getX() const { return x; }
-    [[nodiscard]] int getY() const { return y; }
-    [[nodiscard]] bool isAlive() const { return alive; }
+    virtual std::string getType() const = 0;  
+    const std::string& getName() const { return name; }
+    int getX() const { return x; }
+    int getY() const { return y; }
+    bool isAlive() const { return alive; }
     void kill() { alive = false; }
 
     virtual void save(std::ofstream& os) const = 0;
@@ -36,6 +36,7 @@ public:
 class Bear : public NPC {
 public:
     Bear(const std::string& n, int x, int y) : NPC(n, x, y) {}
+    std::string getType() const override { return "Bear"; }
     void accept(Visitor& visitor) override;
     bool fight(std::shared_ptr<NPC> other) override;
     void save(std::ofstream& os) const override;
@@ -44,6 +45,7 @@ public:
 class Duck : public NPC {
 public:
     Duck(const std::string& n, int x, int y) : NPC(n, x, y) {}
+    std::string getType() const override { return "Duck"; }
     void accept(Visitor& visitor) override;
     bool fight(std::shared_ptr<NPC> other) override;
     void save(std::ofstream& os) const override;
@@ -52,6 +54,7 @@ public:
 class Desman : public NPC {
 public:
     Desman(const std::string& n, int x, int y) : NPC(n, x, y) {}
+    std::string getType() const override { return "Desman"; }
     void accept(Visitor& visitor) override;
     bool fight(std::shared_ptr<NPC> other) override;
     void save(std::ofstream& os) const override;
@@ -60,23 +63,27 @@ public:
 class Visitor {
 public:
     virtual ~Visitor() = default;
-    virtual void visit(Bear& bear) = 0;
-    virtual void visit(Duck& duck) = 0;
-    virtual void visit(Desman& desman) = 0;
+    virtual void visit(std::shared_ptr<Bear> bear) = 0;
+    virtual void visit(std::shared_ptr<Duck> duck) = 0;
+    virtual void visit(std::shared_ptr<Desman> desman) = 0;
 };
 
 class BattleVisitor : public Visitor {
     std::shared_ptr<NPC> attacker;
-    std::vector<std::shared_ptr<NPC>>& npcs;
     double range;
+    std::string _killer, _victim;
+    bool _killOccurred = false;
 
 public:
-    BattleVisitor(std::shared_ptr<NPC> a, std::vector<std::shared_ptr<NPC>>& list, double r)
-        : attacker(a), npcs(list), range(r) {}
+    BattleVisitor(std::shared_ptr<NPC> a, double r) : attacker(a), range(r) {}
 
-    void visit(Bear& target) override;
-    void visit(Duck& target) override;
-    void visit(Desman& target) override;
+    void visit(std::shared_ptr<Bear> target) override;
+    void visit(std::shared_ptr<Duck> target) override;
+    void visit(std::shared_ptr<Desman> target) override;
+
+    bool wasKill() const { return _killOccurred; }
+    std::string getKiller() const { return _killer; }
+    std::string getVictim() const { return _victim; }
 
 private:
     double distance(const NPC& a, const NPC& b) const {
